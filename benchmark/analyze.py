@@ -11,15 +11,21 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
-MODEL_ORDER = ["haiku", "sonnet", "opus"]
+MODEL_ORDER = ["haiku", "sonnet", "sonnet56", "opus"]
 EFFORT_ORDER = ["low", "medium", "high"]
 MODE_ORDER = ["photo", "hint", "cooked", "rough", "main_weight", "weighed"]
-MODEL_NAME = {"haiku": "Haiku 5.5", "sonnet": "Sonnet 5.5", "opus": "Opus 5.5"}
+MODEL_NAME = {"haiku": "Haiku 5.5", "sonnet": "Sonnet 5.5", "sonnet56": "Sonnet 5.6", "opus": "Opus 5.5"}
 
 items = {d["id"]: d for d in json.load(open(os.path.join(HERE, "dataset.json")))}
 
 runs, seen = [], set()
-for line in open(os.path.join(HERE, "results.jsonl")):
+def result_lines():
+    for name in ["results.jsonl", "results_sonnet56.jsonl"]:
+        with open(os.path.join(HERE, name)) as f:
+            yield from f
+
+
+for line in result_lines():
     r = json.loads(line)
     if "error" in r or r["key"] in seen or r["dish"] not in items:
         continue
@@ -73,7 +79,8 @@ def item_stats(rs_item):
     }
 
 
-rng = random.Random(7)
+rng_base = random.Random(7)
+rng_56 = random.Random(56)  # separate stream, so earlier models' intervals do not move
 summary = []
 for key in sorted(groups, key=lambda k: (k[0], MODE_ORDER.index(k[1]), MODEL_ORDER.index(k[2]), EFFORT_ORDER.index(k[3]))):
     rs = groups[key]
@@ -83,6 +90,7 @@ for key in sorted(groups, key=lambda k: (k[0], MODE_ORDER.index(k[1]), MODEL_ORD
     ids = list(stats)
     apes = [s["ape"] for s in stats.values()]
     boots = []
+    rng = rng_56 if key[2] == "sonnet56" else rng_base
     for _ in range(2000):
         sample = [stats[rng.choice(ids)]["ape"] for _ in ids]
         boots.append(st.mean(sample))
@@ -148,6 +156,7 @@ item_rows.sort(key=lambda r: (r["set"], r["item"], MODE_ORDER.index(r["mode"]), 
 # Daily simulation: 3 dishes + 1 snack per day, one random run each.
 daily = []
 for model in MODEL_ORDER:
+    rng = rng_56 if model == "sonnet56" else rng_base
     for effort in EFFORT_ORDER:
         snack_runs = by_item(groups.get(("snack", "photo", model, effort), []))
         for mode in MODE_ORDER:

@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>trackEat: how accurately Claude counts calories from photos</title>
-<meta name="description" content="Benchmark of Claude Haiku, Sonnet and Opus 5.5 on 35 food photos with known calories: accuracy, effort levels, what to send with the photo, cost.">
+<meta name="description" content="Benchmark of Claude Haiku 5.5, Sonnet 5.5, Sonnet 5.6 and Opus 5.5 on 35 food photos with known calories: accuracy, effort levels, what to send with the photo, cost.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2320A67A'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#fbfaf7;--panel:#fff;--fg:#1d1d1b;--muted:#6b6a64;--line:#e4e2da;--grid:#ecebe4;--accent:#20a67a;
-  --haiku:#d97757;--sonnet:#3b82c4;--opus:#8b5cc6;--ok:#1a8a5f;--bad:#c2410c;
+  --haiku:#d97757;--sonnet:#3b82c4;--opus:#8b5cc6;--sonnet56:#1f9e8a;--ok:#1a8a5f;--bad:#c2410c;
   --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#181816;--panel:#222220;--fg:#efeee9;--muted:#a3a29a;--line:#36352f;--grid:#2d2c27;
-  --haiku:#e8896b;--sonnet:#5a9ddb;--opus:#a583dc;--ok:#4cc79a;--bad:#f08a5a;}}
+  --haiku:#e8896b;--sonnet:#5a9ddb;--opus:#a583dc;--sonnet56:#45c4ae;--ok:#4cc79a;--bad:#f08a5a;}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans)}
 main{max-width:1060px;margin:0 auto;padding:28px 16px 80px;display:flex;flex-direction:column;gap:44px}
@@ -89,7 +89,7 @@ footer{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padd
   <section id="scen">
     <h2 data-i18n="scen_h"></h2>
     <p class="note" data-i18n="scen_n"></p>
-    <div class="chart"><canvas id="c-scen" height="250"></canvas></div>
+    <div class="chart"><canvas id="c-scen" height="340"></canvas></div>
   </section>
 
   <section id="dish">
@@ -156,18 +156,18 @@ footer{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padd
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const DATA = /*DATA*/null;
-const MODELS = ["haiku", "sonnet", "opus"];
+const MODELS = ["haiku", "sonnet", "sonnet56", "opus"];
 const EFFORTS = ["low", "medium", "high"];
 const MODES = ["photo", "hint", "cooked", "rough", "main_weight", "weighed"];
 const EFF_ALPHA = {low: .45, medium: .72, high: 1};
-const MODEL_NAME = {haiku: "Haiku 5.5", sonnet: "Sonnet 5.5", opus: "Opus 5.5"};
+const MODEL_NAME = {haiku: "Haiku 5.5", sonnet: "Sonnet 5.5", sonnet56: "Sonnet 5.6", opus: "Opus 5.5"};
 
 const T = {
 en: {
   nav_scen:"What to send", nav_dish:"Dishes", nav_snack:"Snacks", nav_table:"All numbers", nav_method:"Method",
   title:"How accurately Claude counts calories from a photo",
   eyebrow:(n)=>`35 photos with known calories · Haiku, Sonnet, Opus · ${n.toLocaleString("en")} model responses`,
-  takeaway:(a,b,c,d)=>`<b>Sonnet 5.5 in standard mode</b> works best. From a photo alone it is off by <b>${a}</b> on a plated dish. Give the weight of the main item and the error drops to <b>${b}</b>; weigh everything and it is <b>${c}</b>. Over a whole day errors partly cancel out, giving about <b>${d}</b> from photos alone.`,
+  takeaway:(a,b,c,d)=>`<b>Sonnet 5.6 in standard mode</b> is the one to use: on dishes it is as accurate as Sonnet 5.5, but estimates higher. From a photo alone it is off by <b>${a}</b> on a plated dish. Give the weight of the main item and the error drops to <b>${b}</b>; weigh everything and it is <b>${c}</b>. Over a whole day errors partly cancel out, giving about <b>${d}</b> from photos alone.`,
   tile_photo:"Dish, photo only", tile_main:"Photo + weight of the main item", tile_all:"Photo + weight of every item", tile_day:"Daily error, photo only",
   tile_sub_ci:(a,b)=>`mean calorie error, 95% CI ${a}–${b}`, tile_ci:(a,b)=>`95% CI ${a}–${b}`, tile_day_sub:(x)=>`with main item weight: ${x}`,
   scen_h:"What you send with the photo, and how accurate Claude is",
@@ -179,7 +179,7 @@ en: {
   effort_in_table:"Effort in the table:", snack_tbl_n:"Median of up to 10 responses, range below (min–max), kcal",
   product:"Product", truth:"Truth, kcal",
   modes_h:"All modes for every model and effort",
-  modes_n:"Item list and full weights were tested on all 9 configurations; cooking description, rough amounts and main-item weight only on Sonnet and Opus at effort low.",
+  modes_n:"Item list and full weights were tested on all 12 configurations; cooking description, rough amounts and main-item weight only on the Sonnet and Opus models at effort low.",
   daily_h:"Error over a whole day",
   daily_n:"Simulation of 5,000 days: 3 random dishes + 1 snack, one random model response per meal. Random errors of single meals partly cancel; a systematic overestimate does not.",
   items_h:"Each photo separately: how far the median of up to 10 responses was off",
@@ -194,15 +194,15 @@ en: {
   err_axis:"Mean calorie error, %", day_axis:"Daily error, %", cost_axis:"Cost, $ per 1,000 photos (log scale)",
   advice_h:"What this means in practice",
   advice:[
-    ["Choose the model",["Sonnet 5.5 in standard mode: the most accurate on dishes and cheaper than Opus.","Opus is a bit better on snacks and packaged food.","Haiku overestimates by ~20% and makes gross errors (a doubled Twix). Not recommended.","Effort barely matters, and high makes responses twice as long."]],
-    ["What to send",["Weight of the main item beats everything else: 28% → 22%.","Weigh everything when you can: 13% per dish, 6% per day.","Always give the amount of oil and sauces.","A list of items or a description without amounts makes it worse: the model assumes a full portion."]],
-    ["Special cases",["Packaged food: photograph the side with the weight; the model reads the label.","Nuts: weigh them. A handful is underestimated by about 40%.","Fast food: name the size and the drink."]]],
+    ["Choose the model",["Sonnet 5.6 or 5.5 in standard mode: the most accurate on dishes and cheaper than Opus.","Sonnet 5.6 overestimates dishes by ~12% (5.5 by ~3%) and costs more through the API.","On snacks and packaged food Opus and Sonnet 5.6 are close, both ahead of Sonnet 5.5.","Haiku overestimates by ~20% and makes gross errors (a doubled Twix). Not recommended.","Effort barely matters, and high makes responses twice as long."]],
+    ["What to send",["Weight of the main item helps most: 29% → 21%.","Weigh everything when you can: 12% per dish, 5% per day.","Always give the amount of oil and sauces.","A list of items without amounts does not help, and a cooking description makes it worse: the model assumes a full portion."]],
+    ["Special cases",["Packaged food: photograph the side with the weight; the model reads the label.","Nuts: weigh them. A large handful comes out about 45% too low.","Fast food: name the size and the drink."]]],
   method_h:"How the test was done",
   method:[
     "<p><b>Data.</b> 35 photos with known calories: 20 plated dishes and 8 snacks from <a href=\"https://github.com/google-research-datasets/Nutrition5k\">Nutrition5k</a> (Google Research, CC BY 4.0), every ingredient weighed and calories and macros computed from USDA tables; and 7 branded products from Wikimedia Commons with the label or official data as ground truth (McDonald's Ukraine for the Big Mac, fries and cola).</p>",
-    "<p><b>Runs.</b> Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 at effort low, medium and high, through Claude Code with no tools and one system prompt (identify components, estimate weight, account for oil and sauces, return JSON). Up to 10 responses per photo and configuration; <span id=\"runs-n\"></span> responses in total.</p>",
+    "<p><b>Runs.</b> Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 (November 2026) and Sonnet 5.6 (December 2026) at effort low, medium and high, through Claude Code with no tools and one system prompt (identify components, estimate weight, account for oil and sauces, return JSON). Up to 10 responses per photo and configuration; <span id=\"runs-n\"></span> responses in total.</p>",
     "<p><b>Statistics.</b> Response error = |estimate − truth| / truth; a configuration's mean is the mean over photos with equal weight. The 95% confidence interval is a bootstrap over photos (2,000 resamples), because responses to one photo are similar and the photo is the sampling unit. Daily error: 5,000 simulated days.</p>",
-    "<p><b>Limitations.</b></p><ul><li>Nutrition5k photos are taken from straight above on identical plates; ordinary angled phone photos may behave differently.</li><li>35 photos is a small sample, so intervals are wide and a difference between overlapping intervals may be random.</li><li>The ground truth has its own error (USDA tables).</li><li>Cooking description, rough amounts and main-item weight were tested only on Sonnet and Opus at effort low, with 5 responses per photo.</li></ul>",
+    "<p><b>Limitations.</b></p><ul><li>Nutrition5k photos are taken from straight above on identical plates; ordinary angled phone photos may behave differently.</li><li>35 photos is a small sample, so intervals are wide and a difference between overlapping intervals may be random.</li><li>The ground truth has its own error (USDA tables).</li><li>Cooking description, rough amounts and main-item weight were tested only on the Sonnet and Opus models at effort low, with 5 responses per photo.</li></ul>",
     "<p><b>Reproduce.</b> Code, ground truth and every response are in <a href=\"https://github.com/ArtemkaGoldMan/trackEat/tree/main/benchmark\">benchmark/</a>. This page is generated from <code>benchmark/out/*.json</code> by <code>benchmark/build_site.py</code>.</p>"],
   foot:`Part of <a href="https://github.com/ArtemkaGoldMan/trackEat">trackEat</a>: a free calorie tracker made of a Claude chat and a Google Sheet. Photos: Nutrition5k (CC BY 4.0) and Wikimedia Commons. Estimates are guidance, not medical advice.`
 },
@@ -210,7 +210,7 @@ uk: {
   nav_scen:"Що надсилати", nav_dish:"Страви", nav_snack:"Снеки", nav_table:"Усі цифри", nav_method:"Методика",
   title:"Наскільки точно Claude рахує калорії з фото",
   eyebrow:(n)=>`35 фото з відомою калорійністю · Haiku, Sonnet, Opus · ${n.toLocaleString("uk")} відповідей моделей`,
-  takeaway:(a,b,c,d)=>`Найкраще працює <b>Sonnet 5.5 у звичайному режимі</b>. Лише за фото страви він помиляється в середньому на <b>${a}</b>. Якщо назвати вагу основного продукту, похибка падає до <b>${b}</b>, а якщо зважити все, до <b>${c}</b>. За цілий день похибки частково гасяться: лише з фото виходить близько <b>${d}</b>.`,
+  takeaway:(a,b,c,d)=>`Бери <b>Sonnet 5.6 у звичайному режимі</b>: на стравах він такий самий точний, як Sonnet 5.5, але оцінює вище. Лише за фото страви він помиляється в середньому на <b>${a}</b>. Якщо назвати вагу основного продукту, похибка падає до <b>${b}</b>, а якщо зважити все, до <b>${c}</b>. За цілий день похибки частково гасяться: лише з фото виходить близько <b>${d}</b>.`,
   tile_photo:"Страва, лише фото", tile_main:"Фото + вага основного продукту", tile_all:"Фото + вага всіх продуктів", tile_day:"Похибка за день, лише фото",
   tile_sub_ci:(a,b)=>`середня похибка калорій, 95% ДІ ${a}–${b}`, tile_ci:(a,b)=>`95% ДІ ${a}–${b}`, tile_day_sub:(x)=>`з вагою основного продукту: ${x}`,
   scen_h:"Як ти надсилаєш їжу і наскільки точно Claude рахує",
@@ -222,7 +222,7 @@ uk: {
   effort_in_table:"Effort у таблиці:", snack_tbl_n:"Медіана до 10 відповідей, під нею розкид (мін–макс), ккал",
   product:"Продукт", truth:"Реально, ккал",
   modes_h:"Усі режими для кожної моделі та effort",
-  modes_n:"Перелік продуктів і повну вагу перевірено на всіх 9 конфігураціях, опис приготування, приблизні кількості й вагу основного продукту лише на Sonnet і Opus з effort low.",
+  modes_n:"Перелік продуктів і повну вагу перевірено на всіх 12 конфігураціях, опис приготування, приблизні кількості й вагу основного продукту лише на моделях Sonnet і Opus з effort low.",
   daily_h:"Похибка за цілий день",
   daily_n:"Симуляція 5 000 днів: 3 випадкові страви + 1 снек, по одній випадковій відповіді на прийом їжі. Випадкові помилки окремих прийомів частково компенсують одна одну, систематичне завищення ні.",
   items_h:"Кожне фото окремо: на скільки помилилась медіана до 10 відповідей",
@@ -237,15 +237,15 @@ uk: {
   err_axis:"Середня похибка калорій, %", day_axis:"Похибка за день, %", cost_axis:"Ціна, $ за 1 000 фото (логарифмічна шкала)",
   advice_h:"Що з цього випливає на практиці",
   advice:[
-    ["Яку модель брати",["Sonnet 5.5 у звичайному режимі: найточніший на стравах і дешевший за Opus.","Opus трохи кращий на снеках і упакованих продуктах.","Haiku завищує приблизно на 20% і робить грубі помилки (подвоєний Twix). Не рекомендую.","Effort майже не впливає, а на high відповідь удвічі довша."]],
-    ["Що надсилати разом з фото",["Вага основного продукту дає найбільше: 28% → 22%.","Якщо можеш, зважуй усе: 13% на страву, 6% за день.","Завжди називай кількість олії й соусів.","Перелік продуктів чи опис без кількостей погіршує результат: модель бере повну порцію."]],
-    ["Окремі випадки",["Упаковка: фотографуй бік з вагою, модель читає етикетку.","Горіхи зважуй: жменя занижується приблизно на 40%.","Фастфуд: називай розмір і напій."]]],
+    ["Яку модель брати",["Sonnet 5.6 або 5.5 у звичайному режимі: найточніші на стравах і дешевші за Opus.","Sonnet 5.6 завищує страви приблизно на 12% (5.5 на 3%) і дорожчий через API.","На снеках і упакованих продуктах Opus і Sonnet 5.6 близькі, обидва попереду Sonnet 5.5.","Haiku завищує приблизно на 20% і робить грубі помилки (подвоєний Twix). Не рекомендую.","Effort майже не впливає, а на high відповідь удвічі довша."]],
+    ["Що надсилати разом з фото",["Вага основного продукту дає найбільше: 29% → 21%.","Якщо можеш, зважуй усе: 12% на страву, 5% за день.","Завжди називай кількість олії й соусів.","Перелік продуктів без кількостей не допомагає, а опис приготування шкодить: модель бере повну порцію."]],
+    ["Окремі випадки",["Упаковка: фотографуй бік з вагою, модель читає етикетку.","Горіхи зважуй: велика жменя виходить приблизно на 45% меншою.","Фастфуд: називай розмір і напій."]]],
   method_h:"Як проводили тест",
   method:[
     "<p><b>Дані.</b> 35 фото з відомою калорійністю: 20 страв і 8 снеків з <a href=\"https://github.com/google-research-datasets/Nutrition5k\">Nutrition5k</a> (Google Research, CC BY 4.0), кожен інгредієнт зважено, калорії й БЖВ за таблицями USDA; та 7 брендових продуктів з Wikimedia Commons, еталон — етикетка або офіційні дані (McDonald's Україна для Біг Мака, картоплі фрі й коли).</p>",
-    "<p><b>Запуски.</b> Claude Haiku 5.5, Sonnet 5.5 і Opus 5.5 з effort low, medium і high, через Claude Code без інструментів, з одним системним промптом (визнач компоненти, оціни вагу, врахуй олію й соуси, поверни JSON). До 10 відповідей на фото й конфігурацію; усього <span id=\"runs-n\"></span> відповідей.</p>",
+    "<p><b>Запуски.</b> Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 (листопад 2026) та Sonnet 5.6 (грудень 2026) з effort low, medium і high, через Claude Code без інструментів, з одним системним промптом (визнач компоненти, оціни вагу, врахуй олію й соуси, поверни JSON). До 10 відповідей на фото й конфігурацію; усього <span id=\"runs-n\"></span> відповідей.</p>",
     "<p><b>Статистика.</b> Похибка відповіді = |оцінка − реальність| / реальність; середнє конфігурації — середнє по фото з однаковою вагою. Довірчий інтервал 95% — бутстреп по фото (2 000 вибірок), бо відповіді на одне фото схожі, а одиниця вибірки — фото. Похибка за день: 5 000 змодельованих днів.</p>",
-    "<p><b>Обмеження.</b></p><ul><li>Фото Nutrition5k зроблені строго зверху на однакових тарілках; звичайні фото з телефона під кутом можуть давати інші результати.</li><li>35 фото — невелика вибірка, тож інтервали широкі, а різниця між перекритими інтервалами може бути випадковою.</li><li>Еталон має власну похибку (таблиці USDA).</li><li>Опис приготування, приблизні кількості й вагу основного перевірено лише на Sonnet і Opus з effort low, по 5 відповідей на фото.</li></ul>",
+    "<p><b>Обмеження.</b></p><ul><li>Фото Nutrition5k зроблені строго зверху на однакових тарілках; звичайні фото з телефона під кутом можуть давати інші результати.</li><li>35 фото — невелика вибірка, тож інтервали широкі, а різниця між перекритими інтервалами може бути випадковою.</li><li>Еталон має власну похибку (таблиці USDA).</li><li>Опис приготування, приблизні кількості й вагу основного перевірено лише на моделях Sonnet і Opus з effort low, по 5 відповідей на фото.</li></ul>",
     "<p><b>Відтворення.</b> Код, еталони й усі відповіді лежать у <a href=\"https://github.com/ArtemkaGoldMan/trackEat/tree/main/benchmark\">benchmark/</a>. Ця сторінка генерується з <code>benchmark/out/*.json</code> скриптом <code>benchmark/build_site.py</code>.</p>"],
   foot:`Частина <a href="https://github.com/ArtemkaGoldMan/trackEat">trackEat</a>: безкоштовний трекер калорій із чату Claude та Google-таблиці. Фото: Nutrition5k (CC BY 4.0) і Wikimedia Commons. Оцінки — орієнтир, не медична порада.`
 }};
@@ -329,7 +329,7 @@ function barsFor(setName, id) {
 
 function scenChart() {
   const modes = MODES;
-  const ds = ["sonnet", "opus"].map((m) => {
+  const ds = ["sonnet", "sonnet56", "opus"].map((m) => {
     const rows = modes.map((md) => sRow(`dish|${md}|${m}|low`));
     return {label: MODEL_NAME[m] + " · low", data: rows.map((r) => r && r.mape), ci: rows.map((r) => r && [r.mape_lo, r.mape_hi]),
       backgroundColor: modelColor(m), borderRadius: 3};
@@ -427,12 +427,12 @@ function fillSelects() {
 function tiles() {
   const g = (c) => sRow(c), d = (c) => dRow(c);
   const items = [
-    ["tile_photo", g("dish|photo|sonnet|low"), true], ["tile_main", g("dish|main_weight|sonnet|low")], ["tile_all", g("dish|weighed|sonnet|low")]];
-  let h = items.map(([k, r, first]) => `<div class="tile"><span class="k">${t()[k]}</span><span class="v">${pct(r.mape)}</span><span class="who">Sonnet 5.5 · low</span><span class="sub">${first ? t().tile_sub_ci(nf(r.mape_lo), nf(r.mape_hi)) : t().tile_ci(nf(r.mape_lo), nf(r.mape_hi))}</span></div>`).join("");
-  h += `<div class="tile"><span class="k">${t().tile_day}</span><span class="v">${pct(d("day|photo|sonnet|low").day_mape)}</span><span class="who">Sonnet 5.5 · low</span><span class="sub">${t().tile_day_sub(pct(d("day|main_weight|sonnet|low").day_mape))}</span></div>`;
+    ["tile_photo", g("dish|photo|sonnet56|low"), true], ["tile_main", g("dish|main_weight|sonnet56|low")], ["tile_all", g("dish|weighed|sonnet56|low")]];
+  let h = items.map(([k, r, first]) => `<div class="tile"><span class="k">${t()[k]}</span><span class="v">${pct(r.mape)}</span><span class="who">Sonnet 5.6 · low</span><span class="sub">${first ? t().tile_sub_ci(nf(r.mape_lo), nf(r.mape_hi)) : t().tile_ci(nf(r.mape_lo), nf(r.mape_hi))}</span></div>`).join("");
+  h += `<div class="tile"><span class="k">${t().tile_day}</span><span class="v">${pct(d("day|photo|sonnet56|low").day_mape)}</span><span class="who">Sonnet 5.6 · low</span><span class="sub">${t().tile_day_sub(pct(d("day|main_weight|sonnet56|low").day_mape))}</span></div>`;
   document.getElementById("tiles").innerHTML = h;
   document.getElementById("takeaway").innerHTML = t().takeaway(
-    pct(g("dish|photo|sonnet|low").mape), pct(g("dish|main_weight|sonnet|low").mape), pct(g("dish|weighed|sonnet|low").mape), pct(d("day|photo|sonnet|low").day_mape));
+    pct(g("dish|photo|sonnet56|low").mape), pct(g("dish|main_weight|sonnet56|low").mape), pct(g("dish|weighed|sonnet56|low").mape), pct(d("day|photo|sonnet56|low").day_mape));
 }
 
 function render() {

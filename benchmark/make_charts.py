@@ -18,12 +18,12 @@ D = json.load(open(f"{OUT}/daily.json"))
 I = json.load(open(f"{OUT}/items.json"))
 DS = json.load(open(f"{OUT}/dataset.json"))
 
-MODELS = ["haiku", "sonnet", "opus"]
+MODELS = ["haiku", "sonnet", "sonnet56", "opus"]
 EFFORTS = ["low", "medium", "high"]
 MODES = ["photo", "hint", "cooked", "rough", "main_weight", "weighed"]
-COL = {"haiku": "#d97757", "sonnet": "#3b82c4", "opus": "#8b5cc6"}
+COL = {"haiku": "#d97757", "sonnet": "#3b82c4", "sonnet56": "#1f9e8a", "opus": "#8b5cc6"}
 ALPHA = {"low": .45, "medium": .72, "high": 1.0}
-NAME = {"haiku": "Haiku 5.5", "sonnet": "Sonnet 5.5", "opus": "Opus 5.5"}
+NAME = {"haiku": "Haiku 5.5", "sonnet": "Sonnet 5.5", "sonnet56": "Sonnet 5.6", "opus": "Opus 5.5"}
 
 L = {
     "en": {
@@ -90,12 +90,12 @@ def hbars(rows, title, lang, name, ref=20):
 
 def scen(lang):
     t = L[lang]
-    fig, ax = plt.subplots(figsize=(8, 4.4))
-    h = .36
-    for k, m in enumerate(["sonnet", "opus"]):
+    fig, ax = plt.subplots(figsize=(8, 6))
+    h = .26
+    for k, m in enumerate(["sonnet", "sonnet56", "opus"]):
         for i, md in enumerate(MODES):
             r = row(f"dish|{md}|{m}|low")
-            y = len(MODES) - 1 - i + (.19 if k == 0 else -.19)
+            y = len(MODES) - 1 - i + (1 - k) * h
             ax.barh(y, r["mape"], height=h, color=COL[m], label=f"{NAME[m]} · low" if i == 0 else None)
             ax.plot([r["mape_lo"], r["mape_hi"]], [y, y], color="#222", lw=1.2)
             ax.text(r["mape_hi"] + .8, y, f'{r["mape"]:.1f}%', va="center", fontsize=8, color="#444")
@@ -108,13 +108,13 @@ def scen(lang):
 def daily(lang):
     t = L[lang]
     fig, ax = plt.subplots(figsize=(8, 4))
-    w = .26
+    w = .2
     for k, m in enumerate(MODELS):
         xs, ys = [], []
         for i, md in enumerate(MODES):
             r = drow(f"day|{md}|{m}|low")
             if r:
-                xs.append(i + (k - 1) * w); ys.append(r["day_mape"])
+                xs.append(i + (k - 1.5) * w); ys.append(r["day_mape"])
         ax.bar(xs, ys, width=w, color=COL[m], label=f"{NAME[m]} · low")
         for x, y in zip(xs, ys):
             ax.text(x, y + .4, f"{y:.0f}", ha="center", fontsize=7, color="#444")
@@ -152,7 +152,7 @@ def heat(lang):
             r = next((x for x in I if x["item"] == d["item"] and x["mode"] == "photo" and x["model"] == c["model"] and x["effort"] == c["effort"]), None)
             line.append(r["err_median_pct"] if r else float("nan"))
         mat.append(line)
-    fig, ax = plt.subplots(figsize=(8, 0.34 * len(items) + 1.6))
+    fig, ax = plt.subplots(figsize=(10, 0.34 * len(items) + 1.6))
     cmap = LinearSegmentedColormap.from_list("d", ["#3c82c8", "#ffffff", "#dc5a32"])
     ax.imshow(mat, cmap=cmap, vmin=-100, vmax=100, aspect="auto")
     for i, line in enumerate(mat):

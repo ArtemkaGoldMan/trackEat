@@ -28,7 +28,7 @@ black box you can't check. A chat with an AI plus a spreadsheet you own does the
 number, you can correct it, and the data stays in your Google Drive.
 
 The catch is that nobody knew how accurate a model is at counting calories from a photo. So I measured it
-on 35 photos with known calories, about 4,800 answers from Claude Haiku, Sonnet and Opus
+on 35 photos with known calories, about 6,500 answers from Claude Haiku, Sonnet and Opus
 ([results](#how-accurate-is-it)). This repository is the sheet, the instructions and that test.
 
 ## What you get
@@ -82,37 +82,39 @@ tab; measure your waist once a week. Button names in Claude may differ, because 
 
 These come from the test below.
 
-- **Give the weight of the main item**, for example "chicken 150 g". The error per dish drops from about 28%
-  to 22%.
+- **Give the weight of the main item**, for example "chicken 150 g". The error per dish drops from about 29%
+  to 21%.
 - **Give the amount of oil or sauce**, for example "1 tablespoon of oil". Name an item without an amount and
   the model assumes a full portion.
-- **Photograph packaged food with the weight label visible.** The model reads it. Weigh nuts: a handful of
-  almonds comes out about 40% too low.
+- **Photograph packaged food with the weight label visible.** The model reads it. Weigh nuts: a large handful of
+  almonds comes out about 45% too low.
 - **At fast-food chains, say the size and the drink.**
 - **Use Sonnet in standard mode.** Extended thinking made no difference to accuracy.
 
 ## How accurate is it?
 
-I tested Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 on 35 photos: 20 weighed dishes and 15 snacks and branded
-products (about 4,800 answers, up to 10 per photo and setting).
+I tested Claude Haiku 5.5, Sonnet 5.5, Sonnet 5.6 and Opus 5.5 on 35 photos: 20 weighed dishes and 15 snacks and branded
+products (about 6,500 answers, up to 10 per photo and setting).
 
-| What you send | Mean error per dish (Sonnet 5.5) | Error over a whole day |
+| What you send | Mean error per dish (Sonnet 5.6) | Error over a whole day |
 | --- | --- | --- |
-| Photo and the weight of every item | **13%** | 6% |
-| Photo and the weight of the main item | 22% | 9% |
-| Photo only | 28% | 13% |
-| Photo and a list of items without amounts | 32% | 14% |
-| Photo and a cooking description without amounts | 33% | 14% |
+| Photo and the weight of every item | **12%** | 5% |
+| Photo and the weight of the main item | 21% | 9% |
+| Photo only | 29% | 13% |
+| Photo and a list of items without amounts | 30% | 12% |
+| Photo and a cooking description without amounts | 36% | 16% |
 
 ![Calorie error by what you send with the photo](docs/img/scenarios.en.png)
 
-- **Sonnet is the most accurate on dishes** (28% from a photo alone), Opus is a little better on snacks
-  (about 12%), and Haiku overestimates (about 41%) and makes gross mistakes.
+- **Sonnet is the most accurate on dishes.** From a photo alone, 5.5 is off by 28% and 5.6 by 29%, which is
+  no real difference. But 5.6 estimates higher: it overshoots dishes by about 12% on average (5.5 by 3%).
+- **On snacks** Opus 5.5 (about 12%) and Sonnet 5.6 (13%) are ahead of Sonnet 5.5 (19%). Haiku
+  overestimates dishes (about 41% error) and makes gross mistakes.
 - **A single dish from a photo alone can be off by a quarter or more.** Over a day the errors partly cancel
   out, to about 13%. That is enough to see a trend, not to count every calorie.
 - **A packaged Snickers or Mars comes out almost exactly**, a Big Mac within 5%.
-- **Describing a dish without amounts makes it worse**, because the model adds a full portion of everything
-  you name.
+- **Listing the food without amounts does not help, and describing how it was cooked makes it worse**,
+  because the model adds a full portion of everything you name.
 
 Interactive report with charts, every model and setting, and confidence intervals: **[artemkagoldman.github.io/trackEat](https://artemkagoldman.github.io/trackEat/)**. Text version: [docs/benchmark.en.md](docs/benchmark.en.md).
 Code and every answer: [benchmark/](benchmark/).
@@ -151,7 +153,7 @@ share it. This repository holds no personal data; the examples use random number
 
 <br>
 
-A bot needs an API key that bills per photo (about $6 per 1,000 photos with Sonnet) and a server to run on,
+A bot needs an API key that bills per photo (about $10 per 1,000 photos with Sonnet 5.6) and a server to run on,
 and it would use the same model. A Claude project with a sheet needs neither.
 </details>
 
